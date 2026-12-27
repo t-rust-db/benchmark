@@ -1,0 +1,1 @@
+SELECT id, COUNT(*) AS degree FROM (SELECT src AS id FROM edge UNION ALL SELECT dst FROM edge) GROUP BY id ORDER BY degree DESC, id LIMIT 10

@@ -1,0 +1,4 @@
+# Generated graphs and A/B runs -- `make data`, `make ab`
+data/
+results/
+__pycache__/
