@@ -44,7 +44,16 @@ def median_seconds(path):
             results = json.load(fh)["results"]
     except (OSError, ValueError, KeyError):
         return None
-    return results[0]["median"] if results else None
+    if not results:
+        return None
+    # hyperfine 2 moved the median under summary.time_wall_clock; 1.x kept
+    # it at the top level of the result.
+    if "median" in results[0]:
+        return results[0]["median"]
+    try:
+        return results[0]["summary"]["time_wall_clock"]["median"]
+    except (KeyError, TypeError):
+        return None
 
 
 def peak_rss_kb(path, engine):
