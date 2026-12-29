@@ -1,1 +1,1 @@
-SELECT a.src, a.dst, b.dst FROM edge a JOIN edge b ON b.src = a.dst JOIN edge c ON c.src = b.dst AND c.dst = a.src WHERE a.src < a.dst AND a.src < b.dst ORDER BY 1, 2, 3
+SELECT a.id, b.id, c.id FROM node a JOIN edge e1 ON e1.src = a.id JOIN node b ON b.id = e1.dst JOIN edge e2 ON e2.src = b.id JOIN node c ON c.id = e2.dst JOIN edge e3 ON e3.src = c.id AND e3.dst = a.id WHERE a.id < b.id AND a.id < c.id ORDER BY 1, 2, 3
