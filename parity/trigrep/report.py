@@ -47,7 +47,16 @@ def mean_seconds(path):
             results = json.load(fh)["results"]
     except (OSError, ValueError, KeyError):
         return None
-    return results[0]["mean"] if results else None
+    if not results:
+        return None
+    # hyperfine 2 moved the mean under summary.time_wall_clock; 1.x kept it
+    # at the top level of the result.
+    if "mean" in results[0]:
+        return results[0]["mean"]
+    try:
+        return results[0]["summary"]["time_wall_clock"]["mean"]
+    except (KeyError, TypeError):
+        return None
 
 
 def peak_rss_kb(path, engine):
