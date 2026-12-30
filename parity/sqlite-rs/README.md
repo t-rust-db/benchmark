@@ -10,7 +10,7 @@ the only place the two engines are run side by side.
 
 One integration target per value block (`tests/parity/v01.rs` … `v12.rs`)
 runs the *identical* SQL through `sqlite-rs` and a pinned real `sqlite3`
-(3.53.4, sqlite-rs ADR-0005) and compares acceptance, output and schema
+(3.54.1, sqlite-rs ADR-0005) and compares acceptance, output and schema
 dimensions per case (`driver.rs`). A block whose engine surface does not
 exist yet is `#[ignore]`d with the ticket that will flip it.
 
@@ -31,8 +31,8 @@ make run           # with per-case output
 |---|---|
 | `sqlite-rs` binary | `$SQLITE_RS` → `sqlite-rs` on `$PATH` → `$SQLITE_RS_REPO/target/release/sqlite-rs` (sqlite-rs's own `make` target dir) → `$SQLITE_RS_REPO/../target/release/sqlite-rs` (the tools workspace target dir) |
 | sqlite-rs checkout (fixtures, `tools/gen_fixtures.sh`) | `$SQLITE_RS_REPO` → `../../../tools/sqlite-rs` (the tools checkout, a sibling under t-rust-db/) |
-| oracle `sqlite3` | `$ORACLE_SQLITE3` → Homebrew paths → `sqlite3` on `$PATH`; must report 3.53.4 and not be a codec build, else every case is skipped, not failed |
+| oracle `sqlite3` | `$ORACLE_SQLITE3` → Homebrew paths → `sqlite3` on `$PATH`; must report 3.54.1 and not be a codec build, else every case is skipped, not failed |
 
-The library-level checks (v01's dump comparison) link `sqlite-rs` as a
-pinned git dev-dependency in `Cargo.toml`; bump the tag with each sqlite-rs
+The library-level checks (v01's dump comparison) link `sqlite-rs` from the
+sibling tools checkout (`../../../tools/sqlite-rs`), so they need no bump per
 release.
