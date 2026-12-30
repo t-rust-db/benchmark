@@ -20,7 +20,7 @@ criterion = "0.8"
 # use), not whatever SQLite version rusqlite vendors. `tools/bench_env.sh`
 # points the build at the pinned keg via SQLITE3_LIB_DIR/SQLITE3_INCLUDE_DIR;
 # `benches/engine.rs` asserts the linked version at run time.
-rusqlite = "0.40"
+rusqlite = "0.44"
 
 [[bench]]
 name = "engine"

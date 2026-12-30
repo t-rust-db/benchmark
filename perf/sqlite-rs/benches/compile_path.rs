@@ -103,6 +103,8 @@ fn bench_schema() -> TableSchema {
         sql: "CREATE TABLE t(a INTEGER, b TEXT, c REAL, x INTEGER)".to_string(),
         indexes: vec![],
         rowid_alias: None,
+        database: 0,
+        partial_indexes: Vec::new(),
     }
 }
 
@@ -183,7 +185,8 @@ fn bench_compile(c: &mut Criterion) {
                     ParseOutcome::Accepted(s) => *s,
                     other => fail(format!("bench input must parse: {other:?}")),
                 };
-                let expanded = expand_with_clause(&select);
+                let expanded = expand_with_clause(&select)
+                    .unwrap_or_else(|e| fail(format!("expand {sql:?}: {e}")));
                 black_box(compile_select_with_catalog(&expanded, &schema, &[]))
             });
         });
