@@ -488,7 +488,8 @@ fn open_ours(path: &Path) -> OursFixture {
 /// resolve + single-table/joined dispatch is reproduced here rather than
 /// reused. No view expansion: none of this file's SQL references a view.
 fn compile_ours_select(select: &Select, catalog: &[TableSchema]) -> Program {
-    let expanded = expand_with_clause(select);
+    let expanded =
+        expand_with_clause(select).unwrap_or_else(|e| fail(format!("expand {select:?}: {e}")));
     let from = expanded
         .from
         .as_ref()

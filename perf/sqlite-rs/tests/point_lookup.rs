@@ -19,7 +19,7 @@
 //! table at all."
 //!
 //! Also covers V4's join-level counterpart: whether a `JOIN`'s inner
-//! table gets a `SeekIndexEq` point lookup per outer row (when the join
+//! table gets a `SeekIndexGE` point lookup per outer row (when the join
 //! column has a `UNIQUE` index, #243) instead of a `Rewind`/`Next` scan
 //! per outer row. See `join_lookup_indexed_beats_unindexed_at_every_outer_table_size`
 //! below.
@@ -70,6 +70,8 @@ fn fixture(row_count: u32, label: &str) -> (PathBuf, TableSchema) {
         sql: String::new(),
         indexes: vec![],
         rowid_alias: None,
+        database: 0,
+        partial_indexes: Vec::new(),
     }
     .with_computed_rowid_alias();
     (path, schema)
@@ -196,7 +198,7 @@ fn point_lookup_scan_ratio_widens_with_table_size() {
 /// `bench_lookup.code` gets an explicit `CREATE UNIQUE INDEX` —
 /// `choose_join_access` only considers `UNIQUE` single-column indexes,
 /// see `src/codegen/select/join_access.rs` — so the join's inner side is
-/// a `SeekIndexEq`, not a `Rewind`/`Next` scan.
+/// a `SeekIndexGE`, not a `Rewind`/`Next` scan.
 fn join_fixture(row_count: u32, indexed: bool, label: &str) -> PathBuf {
     let path = std::env::temp_dir().join(format!(
         "sqlite_rs_point_lookup_join_perf_{}_{label}.db",
@@ -285,7 +287,7 @@ fn catalog_of(path: &Path) -> Vec<TableSchema> {
 /// lookup into `bench_lookup`, so an unindexed `code` forces a full
 /// `Rewind`/`Next` scan of the ~200-row lookup table *per outer row*
 /// (O(outer * inner)), while an index on `code` collapses that per-row
-/// lookup to a `SeekIndexEq` (O(outer * log inner)). Unlike the rowid-seek
+/// lookup to a `SeekIndexGE` (O(outer * log inner)). Unlike the rowid-seek
 /// test above, both sides here scale linearly with `bench_data`'s row
 /// count (only the *inner* table is fixed-size), so the indexed/unindexed
 /// ratio is expected to stay roughly steady rather than widen as
@@ -313,8 +315,8 @@ fn join_lookup_indexed_beats_unindexed_at_every_outer_table_size() {
         let indexed_program = compile_join(sql, &indexed_catalog);
         let explained = explain(&indexed_program);
         assert!(
-            explained.iter().any(|r| r.opcode == "SeekIndexEq"),
-            "expected the indexed join to compile a SeekIndexEq into bench_lookup"
+            explained.iter().any(|r| r.opcode == "SeekIndexGE"),
+            "expected the indexed join to compile a SeekIndexGE into bench_lookup"
         );
 
         let unindexed_catalog = catalog_of(&unindexed_path);
