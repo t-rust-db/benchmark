@@ -10,10 +10,8 @@ description = "Performance benchmarks for t-rust-db/sqlite-rs: tier 1 engine-to-
 path = "src/lib.rs"
 
 [dev-dependencies]
-# The crate under test, pinned by tag; bump with each sqlite-rs release.
-# sqlite-rs moved into t-rust-db/tools; the archived t-rust-db/sqlite-rs
-# still serves this tag. Move to a tools tag on the next bump.
-sqlite-rs = { git = "https://github.com/t-rust-db/sqlite-rs", tag = "v0.25.4", default-features = false }
+# The engine under test: the db-core release tools builds sqlite-rs from.
+db-core = { git = "https://github.com/t-rust-db/db-core", tag = "v0.252.0", default-features = false, features = ["parser-row", "vm-row", "codegen-row", "storage-row", "engine-row"] }
 criterion = "0.8"
 # Deliberately no `bundled` feature: tier-1 benching compares against the
 # *pinned* oracle (the same sqlite3 gen_fixtures.sh and sqlite-rs's corpus
@@ -54,10 +52,3 @@ test = false
 lto = "thin"
 codegen-units = 1
 debug = true
-
-[patch."https://github.com/t-rust-db/sqlite-rs"]
-sqlite-rs = { path = "../../../tools/sqlite-rs" }
-
-# NOTE: the db-storage patch was removed -- db-storage was absorbed into
-# db-core as its `storage` module (db-core ADR-0016) and the repo no longer
-# exists, so cargo failed to resolve the patch path.

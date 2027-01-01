@@ -19,6 +19,7 @@
 //! Run via `make bench-v6` (sources `tools/bench_env.sh` first) or
 //! directly: `source tools/bench_env.sh && cargo bench --bench v6`.
 
+use db_core::engine::row::program;
 use std::cell::RefCell;
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
@@ -28,21 +29,21 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use criterion::{criterion_group, criterion_main, BatchSize, Criterion};
 use rusqlite::Connection;
 
-use sqlite_rs::btree::TableCursor;
-use sqlite_rs::codegen::{
+use db_core::codegen::row::{
     compile_select_joined, compile_select_with_catalog, compile_statement, expand_with_clause,
     resolve_from_table_schema,
 };
-use sqlite_rs::dump;
-use sqlite_rs::header::DatabaseHeader;
-use sqlite_rs::pager::checkpoint::checkpoint_passive;
-use sqlite_rs::pager::wal::{WalHeader, WalWriter};
-use sqlite_rs::pager::Pager;
-use sqlite_rs::parser::ast::{Select, TableRef};
-use sqlite_rs::parser::{parse_select, ParseOutcome};
-use sqlite_rs::schema::{read_schema, TableSchema};
-use sqlite_rs::vdbe::{execute_transaction_step, execute_with_db, Program};
-use sqlite_rs::vfs::{companion_path, AnyVfs, PageSource, UnixVfs};
+use db_core::engine::row::dump;
+use db_core::parser::ast::{Select, TableRef};
+use db_core::parser::row::{parse_select, ParseOutcome};
+use db_core::storage::row::btree::TableCursor;
+use db_core::storage::row::header::DatabaseHeader;
+use db_core::storage::row::pager::checkpoint::checkpoint_passive;
+use db_core::storage::row::pager::wal::{WalHeader, WalWriter};
+use db_core::storage::row::pager::Pager;
+use db_core::storage::row::schema::{read_schema, TableSchema};
+use db_core::storage::row::vfs::{companion_path, AnyVfs, PageSource, UnixVfs};
+use db_core::vm::row::Program;
 
 /// Same literal-not-imported-from-Cargo.toml shape as `engine.rs`'s own
 /// `ORACLE_VERSION`: needed at compile time (`starts_with` below), and
@@ -133,7 +134,10 @@ fn run_stmt(
 ) -> bool {
     let program = compile_statement(sql, schemas, &[])
         .unwrap_or_else(|e| fail(format!("compile {sql:?}: {e}")));
-    let (rows, ac) = execute_transaction_step(&program, Rc::clone(pager), header, autocommit)
+    let db_core::engine::row::program::Step {
+        rows,
+        autocommit: ac,
+    } = program::step(&program, pager, header, autocommit)
         .unwrap_or_else(|e| fail(format!("execute {sql:?}: {e}")));
     black_box(rows);
     ac
@@ -337,7 +341,7 @@ fn bench_concurrent_read_write(c: &mut Criterion) {
                     run_stmt(&writer, header, &schemas, "COMMIT", false);
 
                     let read_source: Rc<dyn PageSource> = reader.clone();
-                    let rows = execute_with_db(&read_program, Rc::clone(&read_source), header)
+                    let rows = program::read(&read_program, Rc::clone(&read_source), header)
                         .unwrap_or_else(|e| fail(format!("reader scan: {e}")));
                     black_box(rows);
                 }
@@ -548,7 +552,7 @@ fn bench_cte_reuse_10x(c: &mut Criterion) {
     let cte_program = compile_ours_select(&parse_ours(&cte_sql), &ours.catalog);
     group.bench_function("cte", |b| {
         b.iter(|| {
-            let rows = execute_with_db(&cte_program, Rc::clone(&ours.source), ours.header)
+            let rows = program::read(&cte_program, Rc::clone(&ours.source), ours.header)
                 .unwrap_or_else(|e| fail(format!("execute {cte_sql:?}: {e}")));
             black_box(rows)
         });
@@ -557,7 +561,7 @@ fn bench_cte_reuse_10x(c: &mut Criterion) {
     let inline_program = compile_ours_select(&parse_ours(&inline_sql), &ours.catalog);
     group.bench_function("inline", |b| {
         b.iter(|| {
-            let rows = execute_with_db(&inline_program, Rc::clone(&ours.source), ours.header)
+            let rows = program::read(&inline_program, Rc::clone(&ours.source), ours.header)
                 .unwrap_or_else(|e| fail(format!("execute {inline_sql:?}: {e}")));
             black_box(rows)
         });

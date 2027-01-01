@@ -192,8 +192,8 @@ checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
 
 [[package]]
 name = "db-core"
-version = "0.251.2"
-source = "git+https://github.com/t-rust-db/db-core?tag=v0.251.2#910ec5cfa2a808899b50add14b61aa4dfd9b85c9"
+version = "0.252.0"
+source = "git+https://github.com/t-rust-db/db-core?tag=v0.252.0#3dfa608da781a35ec46c59a615ab866d2a1660b3"
 
 [[package]]
 name = "either"
@@ -560,19 +560,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
 
 [[package]]
-name = "sqlite-rs"
-version = "0.26.20"
-dependencies = [
- "db-core",
-]
-
-[[package]]
 name = "sqlite-rs-perf"
 version = "0.1.0"
 dependencies = [
  "criterion",
+ "db-core",
  "rusqlite",
- "sqlite-rs",
 ]
 
 [[package]]

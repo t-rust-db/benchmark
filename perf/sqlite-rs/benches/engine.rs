@@ -18,6 +18,7 @@
 //! `source tools/bench_env.sh && cargo bench --bench engine`. Ported out of
 //! sqlite-rs's `tests/performance/` (t-rust-db/sqlite-rs#22).
 
+use db_core::engine::row::program;
 use std::cell::RefCell;
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
@@ -27,19 +28,19 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use criterion::{criterion_group, criterion_main, BatchSize, Criterion};
 use rusqlite::Connection;
 
-use sqlite_rs::btree::TableCursor;
-use sqlite_rs::codegen::{
+use db_core::codegen::row::{
     compile_select_joined, compile_select_with_catalog, compile_statement,
     resolve_from_table_schema,
 };
-use sqlite_rs::dump;
-use sqlite_rs::header::DatabaseHeader;
-use sqlite_rs::pager::Pager;
-use sqlite_rs::parser::ast::Select;
-use sqlite_rs::parser::{parse_select, ParseOutcome};
-use sqlite_rs::schema::{read_schema, TableSchema};
-use sqlite_rs::vdbe::{execute_transaction_step, execute_with_db, Program};
-use sqlite_rs::vfs::{PageSource, UnixVfs, Vfs, VfsPageSource};
+use db_core::engine::row::dump;
+use db_core::parser::ast::Select;
+use db_core::parser::row::{parse_select, ParseOutcome};
+use db_core::storage::row::btree::TableCursor;
+use db_core::storage::row::header::DatabaseHeader;
+use db_core::storage::row::pager::Pager;
+use db_core::storage::row::schema::{read_schema, TableSchema};
+use db_core::storage::row::vfs::{PageSource, UnixVfs, Vfs, VfsPageSource};
+use db_core::vm::row::Program;
 
 pub const ORACLE_VERSION: &str = "3.54.1";
 
@@ -222,7 +223,7 @@ fn compile_ours(select: &Select, catalog: &[TableSchema]) -> Program {
         .from
         .as_ref()
         .unwrap_or_else(|| fail("bench SQL has no FROM clause"));
-    let resolve = |table_ref: &sqlite_rs::parser::ast::TableRef| {
+    let resolve = |table_ref: &db_core::parser::ast::TableRef| {
         resolve_from_table_schema(table_ref, catalog)
             .unwrap_or_else(|e| fail(format!("resolve table {table_ref:?}: {e}")))
     };
@@ -284,7 +285,7 @@ fn bench_fixture(c: &mut Criterion, fixture_name: &str) {
         let program = compile_ours(&parse_ours(sql), &ours.catalog);
         group.bench_function("ours", |b| {
             b.iter(|| {
-                let rows = execute_with_db(&program, Rc::clone(&ours.source), ours.header)
+                let rows = program::read(&program, Rc::clone(&ours.source), ours.header)
                     .unwrap_or_else(|e| fail(format!("execute {sql:?}: {e}")));
                 black_box(rows)
             });
@@ -343,7 +344,10 @@ fn run_our_session(pager: &Rc<RefCell<Pager>>, header: DatabaseHeader, stmts: &[
     for stmt in stmts {
         let program = compile_statement(stmt, &schemas, &[])
             .unwrap_or_else(|e| fail(format!("compile {stmt:?}: {e}")));
-        let (rows, ac) = execute_transaction_step(&program, Rc::clone(pager), header, autocommit)
+        let db_core::engine::row::program::Step {
+            rows,
+            autocommit: ac,
+        } = program::step(&program, pager, header, autocommit)
             .unwrap_or_else(|e| fail(format!("execute {stmt:?}: {e}")));
         black_box(rows);
         autocommit = ac;

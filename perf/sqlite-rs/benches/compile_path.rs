@@ -35,11 +35,11 @@ use std::hint::black_box;
 
 use criterion::{criterion_group, criterion_main, Criterion};
 
-use sqlite_rs::codegen::{compile_select_with_catalog, expand_with_clause};
-use sqlite_rs::parser::tokenizer::Tokenizer;
-use sqlite_rs::parser::{parse_select, ParseOutcome};
-use sqlite_rs::record::Collation;
-use sqlite_rs::schema::TableSchema;
+use db_core::codegen::row::{compile_select_with_catalog, expand_with_clause};
+use db_core::parser::row::tokenizer::Tokenizer;
+use db_core::parser::row::{parse_select, ParseOutcome};
+use db_core::storage::row::record::Collation;
+use db_core::storage::row::schema::TableSchema;
 
 /// A short, extremely common statement shape — the case where per-call
 /// fixed costs (source materialization, output `Vec` growth) dominate.
@@ -116,7 +116,7 @@ fn fail(msg: impl std::fmt::Display) -> ! {
     std::process::exit(1);
 }
 
-fn parsed(sql: &str) -> sqlite_rs::parser::ast::Select {
+fn parsed(sql: &str) -> db_core::parser::ast::Select {
     match parse_select(sql) {
         ParseOutcome::Accepted(select) => *select,
         other => fail(format!("bench input must parse: {sql:?} -> {other:?}")),

@@ -25,6 +25,7 @@
 //! Run via `make bench-skip-scan` (sources `tools/bench_env.sh` first)
 //! or directly: `source tools/bench_env.sh && cargo bench --bench skip_scan`.
 
+use db_core::engine::row::program;
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -32,15 +33,16 @@ use std::rc::Rc;
 use criterion::{criterion_group, criterion_main, Criterion};
 use rusqlite::Connection;
 
-use sqlite_rs::btree::TableCursor;
-use sqlite_rs::codegen::{compile_select_with_catalog, compile_select_with_catalog_and_stats};
-use sqlite_rs::dump;
-use sqlite_rs::header::DatabaseHeader;
-use sqlite_rs::parser::{parse_select, ParseOutcome};
-use sqlite_rs::planner::{load_stats, Stats};
-use sqlite_rs::schema::{read_schema, TableSchema};
-use sqlite_rs::vdbe::{execute_with_db, Program};
-use sqlite_rs::vfs::{PageSource, UnixVfs};
+use db_core::codegen::row::planner::Stats;
+use db_core::codegen::row::{compile_select_with_catalog, compile_select_with_catalog_and_stats};
+use db_core::engine::row::dump;
+use db_core::engine::row::stats::load_stats;
+use db_core::parser::row::{parse_select, ParseOutcome};
+use db_core::storage::row::btree::TableCursor;
+use db_core::storage::row::header::DatabaseHeader;
+use db_core::storage::row::schema::{read_schema, TableSchema};
+use db_core::storage::row::vfs::{PageSource, UnixVfs};
+use db_core::vm::row::Program;
 
 /// Same fail-loudly-not-panic shape as `engine.rs`/`v6.rs`'s `fail` — a
 /// bare `panic!` is denied crate-wide by `Cargo.toml`'s
@@ -81,7 +83,7 @@ fn table_schema_and_stats(path: &Path) -> (TableSchema, Stats) {
         .find(|s| s.name == "t")
         .unwrap_or_else(|| fail("no schema for table t"))
         .clone();
-    let stats_by_table = load_stats(Rc::clone(&source), &header, &catalog);
+    let stats_by_table = load_stats(&*source, &header, &catalog);
     let stats = stats_by_table.get("t").cloned().unwrap_or_default();
     (schema, stats)
 }
@@ -128,14 +130,14 @@ fn bench_skip_scan_vs_full_scan(c: &mut Criterion) {
         !full_scan_program
             .instructions
             .iter()
-            .any(|i| i.opcode == sqlite_rs::vdbe::Opcode::IdxRewind),
+            .any(|i| i.opcode == db_core::vm::row::Opcode::IdxRewind),
         "expected full_scan_program to NOT use IdxRewind"
     );
     assert!(
         skip_scan_program
             .instructions
             .iter()
-            .any(|i| i.opcode == sqlite_rs::vdbe::Opcode::IdxRewind),
+            .any(|i| i.opcode == db_core::vm::row::Opcode::IdxRewind),
         "expected skip_scan_program to use IdxRewind"
     );
 
@@ -144,7 +146,7 @@ fn bench_skip_scan_vs_full_scan(c: &mut Criterion) {
     group.bench_function("full_scan", |b| {
         let (source, header) = open_source(&path);
         b.iter(|| {
-            let rows = execute_with_db(&full_scan_program, Rc::clone(&source), header)
+            let rows = program::read(&full_scan_program, Rc::clone(&source), header)
                 .unwrap_or_else(|e| fail(format!("execute full_scan: {e}")));
             black_box(rows)
         });
@@ -153,7 +155,7 @@ fn bench_skip_scan_vs_full_scan(c: &mut Criterion) {
     group.bench_function("skip_scan", |b| {
         let (source, header) = open_source(&path);
         b.iter(|| {
-            let rows = execute_with_db(&skip_scan_program, Rc::clone(&source), header)
+            let rows = program::read(&skip_scan_program, Rc::clone(&source), header)
                 .unwrap_or_else(|e| fail(format!("execute skip_scan: {e}")));
             black_box(rows)
         });

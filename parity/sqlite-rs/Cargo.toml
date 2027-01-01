@@ -13,8 +13,8 @@ path = "src/lib.rs"
 # everything else drives the `sqlite-rs` CLI binary resolved at run time
 # (see README: $SQLITE_RS -> PATH -> ../../../tools/sqlite-rs/target/release).
 [dev-dependencies]
-# The sibling tools checkout, the same code the parity binary is built from.
-sqlite-rs = { path = "../../../tools/sqlite-rs", default-features = false }
+# The db-core release tools builds the parity binary from.
+db-core = { git = "https://github.com/t-rust-db/db-core", tag = "v0.252.0", default-features = false, features = ["parser-row", "vm-row", "codegen-row", "storage-row", "engine-row"] }
 
 [[test]]
 name = "parity"
