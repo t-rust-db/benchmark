@@ -4,8 +4,8 @@ version = 4
 
 [[package]]
 name = "db-core"
-version = "0.249.2"
-source = "git+https://github.com/t-rust-db/db-core?tag=v0.249.2#35090c36303477b94510f5a0ce01eefe22a3e661"
+version = "0.251.2"
+source = "git+https://github.com/t-rust-db/db-core?tag=v0.251.2#910ec5cfa2a808899b50add14b61aa4dfd9b85c9"
 
 [[package]]
 name = "sqlite-rs"
