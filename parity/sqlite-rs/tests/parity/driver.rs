@@ -10,7 +10,7 @@
 //! "runs green from day one").
 
 use crate::oracle::{pinned_oracle, run_oracle, skip_no_oracle};
-use sqlite_rs::vfs::UnixVfs;
+use db_core::storage::row::vfs::UnixVfs;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -161,5 +161,5 @@ fn schema_dimension(_oracle: &Path, _db: &Path) -> DimResult {
 /// this (or their own capability-specific closure) as `run_case`'s `mine`
 /// argument once the relevant execution path exists.
 pub fn unix_vfs_open_ok(db: &Path) -> bool {
-    sqlite_rs::dump::dump_database(&UnixVfs, db).is_ok()
+    db_core::engine::row::dump::dump_database(&UnixVfs, db).is_ok()
 }

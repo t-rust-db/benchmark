@@ -4,19 +4,12 @@ version = 4
 
 [[package]]
 name = "db-core"
-version = "0.251.2"
-source = "git+https://github.com/t-rust-db/db-core?tag=v0.251.2#910ec5cfa2a808899b50add14b61aa4dfd9b85c9"
-
-[[package]]
-name = "sqlite-rs"
-version = "0.26.20"
-dependencies = [
- "db-core",
-]
+version = "0.252.0"
+source = "git+https://github.com/t-rust-db/db-core?tag=v0.252.0#3dfa608da781a35ec46c59a615ab866d2a1660b3"
 
 [[package]]
 name = "sqlite-rs-parity"
 version = "0.1.0"
 dependencies = [
- "sqlite-rs",
+ "db-core",
 ]

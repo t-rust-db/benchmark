@@ -12,9 +12,9 @@
 
 use crate::harness::{discover_fixtures, FAMILIES};
 use crate::oracle::{oracle_list_output, pinned_oracle, run_oracle, skip_no_oracle};
-use sqlite_rs::dump::dump_database;
-use sqlite_rs::format::format_list_value;
-use sqlite_rs::vfs::UnixVfs;
+use db_core::engine::row::dump::dump_database;
+use db_core::storage::row::format::format_list_value;
+use db_core::storage::row::vfs::UnixVfs;
 
 #[test]
 fn acceptance_and_output_match_across_readable_corpus() {

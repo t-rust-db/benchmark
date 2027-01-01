@@ -20,6 +20,7 @@
 //! and `tools/bench_env.sh` first, same prerequisites as `engine.rs`) or
 //! directly: `source tools/bench_env.sh && cargo bench --bench crud`.
 
+use db_core::engine::row::program;
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -28,18 +29,18 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use criterion::{criterion_group, criterion_main, BatchSize, Criterion};
 use rusqlite::Connection;
 
-use sqlite_rs::btree::TableCursor;
-use sqlite_rs::codegen::{
+use db_core::codegen::row::{
     compile_select_joined, compile_select_with_catalog, compile_statement,
     resolve_from_table_schema,
 };
-use sqlite_rs::dump;
-use sqlite_rs::header::DatabaseHeader;
-use sqlite_rs::parser::ast::Select;
-use sqlite_rs::parser::{parse_select, ParseOutcome};
-use sqlite_rs::schema::{read_schema, TableSchema};
-use sqlite_rs::vdbe::{execute_with_db, execute_with_writable_db, Program};
-use sqlite_rs::vfs::{PageSource, UnixVfs};
+use db_core::engine::row::dump;
+use db_core::parser::ast::Select;
+use db_core::parser::row::{parse_select, ParseOutcome};
+use db_core::storage::row::btree::TableCursor;
+use db_core::storage::row::header::DatabaseHeader;
+use db_core::storage::row::schema::{read_schema, TableSchema};
+use db_core::storage::row::vfs::{PageSource, UnixVfs};
+use db_core::vm::row::Program;
 
 pub const ORACLE_VERSION: &str = "3.54.1";
 
@@ -199,7 +200,7 @@ fn compile_select(select: &Select, catalog: &[TableSchema]) -> Program {
         .from
         .as_ref()
         .unwrap_or_else(|| fail("bench SQL has no FROM clause"));
-    let resolve = |table_ref: &sqlite_rs::parser::ast::TableRef| {
+    let resolve = |table_ref: &db_core::parser::ast::TableRef| {
         resolve_from_table_schema(table_ref, catalog)
             .unwrap_or_else(|e| fail(format!("resolve table {table_ref:?}: {e}")))
     };
@@ -247,7 +248,7 @@ fn bench_read(
     let program = compile_select(&parse_select_sql(sql), &ours.catalog);
     group.bench_function("ours", |b| {
         b.iter(|| {
-            let rows = execute_with_db(&program, Rc::clone(&ours.source), ours.header)
+            let rows = program::read(&program, Rc::clone(&ours.source), ours.header)
                 .unwrap_or_else(|e| fail(format!("execute {sql:?}: {e}")));
             black_box(rows)
         });
@@ -295,7 +296,7 @@ fn bench_write(
                 (tmp, header, pager)
             },
             |(tmp, header, pager)| {
-                let rows = execute_with_writable_db(&program, pager, header)
+                let rows = program::write(&program, pager, header)
                     .unwrap_or_else(|e| fail(format!("execute {sql:?}: {e}")));
                 std::fs::remove_file(&tmp).ok();
                 black_box(rows)

@@ -24,20 +24,21 @@
 //! per outer row. See `join_lookup_indexed_beats_unindexed_at_every_outer_table_size`
 //! below.
 
+use db_core::engine::row::program;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::rc::Rc;
 use std::time::Instant;
 
-use sqlite_rs::btree::TableCursor;
-use sqlite_rs::codegen::{compile_select, compile_select_joined, resolve_from_table_schema};
-use sqlite_rs::dump;
-use sqlite_rs::header::DatabaseHeader;
-use sqlite_rs::parser::ast::Select;
-use sqlite_rs::parser::{parse_select, ParseOutcome};
-use sqlite_rs::schema::{read_schema, TableSchema};
-use sqlite_rs::vdbe::{execute_with_db, explain, Program};
-use sqlite_rs::vfs::{PageSource, UnixVfs, Vfs, VfsPageSource};
+use db_core::codegen::row::{compile_select, compile_select_joined, resolve_from_table_schema};
+use db_core::engine::row::dump;
+use db_core::parser::ast::Select;
+use db_core::parser::row::{parse_select, ParseOutcome};
+use db_core::storage::row::btree::TableCursor;
+use db_core::storage::row::header::DatabaseHeader;
+use db_core::storage::row::schema::{read_schema, TableSchema};
+use db_core::storage::row::vfs::{PageSource, UnixVfs, Vfs, VfsPageSource};
+use db_core::vm::row::{explain, Program};
 
 fn fixture(row_count: u32, label: &str) -> (PathBuf, TableSchema) {
     let path = std::env::temp_dir().join(format!(
@@ -100,7 +101,7 @@ fn run(path: &Path, program: &Program) -> std::time::Duration {
     let mut samples = Vec::with_capacity(5);
     for _ in 0..5 {
         let start = Instant::now();
-        let rows = execute_with_db(program, Rc::clone(&source), header).expect("execute");
+        let rows = program::read(program, Rc::clone(&source), header).expect("execute");
         samples.push(start.elapsed());
         std::hint::black_box(rows);
     }
@@ -241,7 +242,7 @@ fn compile_join(sql: &str, catalog: &[TableSchema]) -> Program {
 
 fn compile_join_select(select: &Select, catalog: &[TableSchema]) -> Program {
     let from = select.from.as_ref().expect("bench SQL has no FROM clause");
-    let resolve = |table_ref: &sqlite_rs::parser::ast::TableRef| {
+    let resolve = |table_ref: &db_core::parser::ast::TableRef| {
         resolve_from_table_schema(table_ref, catalog)
             .unwrap_or_else(|e| panic!("resolve table {table_ref:?}: {e}"))
     };
@@ -259,7 +260,7 @@ fn run_join(path: &Path, program: &Program) -> std::time::Duration {
     let mut samples = Vec::with_capacity(5);
     for _ in 0..5 {
         let start = Instant::now();
-        let rows = execute_with_db(program, Rc::clone(&source), header).expect("execute");
+        let rows = program::read(program, Rc::clone(&source), header).expect("execute");
         samples.push(start.elapsed());
         std::hint::black_box(rows);
     }
