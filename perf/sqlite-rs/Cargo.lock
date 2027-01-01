@@ -192,8 +192,8 @@ checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
 
 [[package]]
 name = "db-core"
-version = "0.249.2"
-source = "git+https://github.com/t-rust-db/db-core?tag=v0.249.2#35090c36303477b94510f5a0ce01eefe22a3e661"
+version = "0.251.2"
+source = "git+https://github.com/t-rust-db/db-core?tag=v0.251.2#910ec5cfa2a808899b50add14b61aa4dfd9b85c9"
 
 [[package]]
 name = "either"
